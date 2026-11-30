@@ -17,16 +17,7 @@ rows = fb[cols].astype(object).where(fb[cols].notna(), None).values.tolist()
 pcols = ["교육회차ID", "교육명", "교육일", "강사구분", "수강방식", "교육시간", "실제수강인원", "운영비"]
 prows = prog[pcols].astype(object).values.tolist()
 
-THEMES = {
-    "질문 채널·시간 부족": "질문을 다 하지|질문할 채널|질문을 어디에|질문하려는 사이|답을 기다리는",
-    "따라갈 시간 부족": "따라 할 시간을|실습 시간이 부족|직접 해보는 시간이 부족|넘어갔",
-    "수준이 쉬움·심화 요청": "쉬운 편|반복되는 내용|어려운 과제|심화|기초 내용을 다시",
-    "복습 자료 요청": "다시 볼 자료|복습할 자료|예제와 풀이",
-    "업무 시간대 겹침": "업무가 몰리는 시간|다른 시간대",
-    "사전 자료 요청": "사전 자료",
-    "설치·실행 환경": "설치|실행 환경",
-    "직무에 맞지 않는 사례": "마케팅 사례|직무별 예제|적용하는 방법은 잘",
-}
+THEMES = json.loads((RES / "themes.json").read_text(encoding="utf-8"))
 
 # 고정 영역 수치
 tot = dict(sessions=len(prog), courses=int(prog["교육명"].nunique()), people=int(prog["실제수강인원"].sum()),
@@ -47,19 +38,22 @@ CANDS = [
          title="교육 전 설치·실행 환경 사전 점검",
          action="수강 안내에 설치 가이드를 넣고, 교육 전 접속·실행 테스트 시간을 운영",
          evidence=["만족 3.48 (최저) vs 활용기대 4.09 (최고)",
-                   "설치·환경 언급 10건 중 9건이 '활용기대↑·만족↓' 구간",
-                   "언급자 만족 2.70 vs 미언급자 3.63"],
-         check=["언급 10건 중 8건이 1·2회차(AU-01·02) → 하반기에 이미 개선됐는지 확인",
+                   "설치·접속·권한 문제 언급 21건 — 그중 20건이 '활용기대↑·만족↓' 29건 안에 있음",
+                   "언급자 만족 2.48 vs 미언급자 3.98",
+                   "HR·교육 직무 7명 중 6명이 같은 문제 (직무 차이가 아니라 환경 문제)"],
+         check=["언급 21건 중 16건이 1·2회차(AU-01·02)지만 4회차에도 4건 → 회사 PC 권한·설치 정책을 IT와 확인",
                 "응답률 46.7%로 최저 — 미응답자 의견 공백", "1인당 운영비 약 5만원으로 최고"],
-         filt=dict(course="업무 자동화", gkey="", gval="", q="설치")),
+         filt=dict(course="업무 자동화", gkey="", gval="", q="", theme="설치·접속·권한 문제")),
     dict(id=3, pick=True, course="기획서 작성", group="재무·회계, 생산·품질 직무",
          title="직무별 예제 추가 (월 결산·인원 현황 등)",
          action="마케팅 중심 예제에 관리·생산 직무 예제를 더해 선택해 실습",
-         evidence=["'마케팅 사례라 적용 어려움' 7건 — 이들 활용기대 2.29 (나머지 3.89)",
-                   "직무별 활용기대: 재무·회계 2.67 · 생산·품질 3.31 (교육 평균 3.76)"],
-         check=["언급 7건·직무별 응답 6~16건으로 근거가 작음 — 원문 재확인",
+         evidence=["'예제가 내 업무와 달라 연결 어려움' 13건 — 이들 활용기대 2.54 (나머지 3.97)",
+                   "13건 중 생산·품질 6 · 재무·회계 5 · HR·교육 2",
+                   "사전경험·수강방식 구성을 맞춰도 생산·품질 활용기대가 0.51점 낮음 (추가실습)"],
+         check=["재무·회계는 응답 6건뿐 — 원문 재확인",
+                "직무별로 실제 쓰는 문서(인수인계·생산 실적·결산) 수요 확인",
                 "예제 제작 부담과 강사 협의 필요"],
-         filt=dict(course="기획서 작성", gkey="", gval="", q="사례")),
+         filt=dict(course="기획서 작성", gkey="", gval="", q="", theme="직무에 맞지 않는 사례")),
     dict(id=4, pick=False, course="전체 교육 공통", group="—",
          title="교육 후 질문 채널 운영",
          action="교육 후 질문을 남길 채널과 답변 기한 안내",
@@ -76,7 +70,38 @@ CANDS = [
          filt=dict(course="", gkey="", gval="", q="시간대")),
 ]
 
-payload = dict(rows=rows, cols=cols, prog=prows, pcols=pcols, themes=THEMES, tot=tot, cands=CANDS)
+# 추가실습 1: 교육 × 직무·조직 (extra1_job_org.py 결과)
+cells = pd.read_csv(RES / "extra1_cells.csv", encoding="utf-8-sig")
+tj = pd.read_csv(RES / "extra1_theme_by_job.csv", encoding="utf-8-sig")
+ccols = ["기준", "교육명", "집단", "응답수", "만족", "만족_나머지", "만족_차이", "만족_남는차이",
+         "활용", "활용_나머지", "활용_차이", "활용_남는차이", "업무활용경험_비율", "온라인_비율", "판단"]
+FOCUS = [  # 요인 분리 후 해석 (원문 확인)
+    ("기획서 작성", "직무군", "생산·품질", "직무 고유", "구성을 맞춰도 활용기대 −0.51. 16명 중 6명이 '예제가 생산·현장 업무와 다름'"),
+    ("기획서 작성", "직무군", "재무·회계", "직무 고유(참고)", "응답 6건이지만 5건이 같은 요구(결산 예제). 활용기대 2.67"),
+    ("협업과 피드백", "직무군", "생산·품질", "직무 고유", "구성을 맞춰도 활용기대 −0.58. '쉬움·심화', '관리자·실무자 대화 구분' 요청"),
+    ("업무 자동화", "직무군", "IT·데이터", "직무 고유", "경험자 70%를 감안해도 활용기대 −0.53. 예외 처리 등 심화 요청"),
+    ("업무 자동화", "직무군", "HR·교육", "환경 문제", "만족 2.71이지만 7명 중 6명이 설치·접속·권한 문제 — 직무보다 환경"),
+    ("엑셀 보고서 작성", "직무군", "IT·데이터", "구성 차이", "업무 활용 경험자 69% — 경험 구성을 맞추면 차이 대부분 사라짐"),
+    ("엑셀 보고서 작성", "소속조직", "디지털사업본부", "구성 차이", "업무 활용 경험자 60% — 조직보다 사전경험 차이"),
+]
+focus = []
+for c, k, g, kind, note in FOCUS:
+    r = cells[(cells["교육명"] == c) & (cells["기준"] == k) & (cells["집단"] == g)].iloc[0]
+    q = fb[(fb["교육명"] == c) & (fb[k] == g) & fb["정제_의견"].notna()].sort_values(["업무활용기대도", "전반만족도"]).iloc[0]
+    focus.append(dict(course=c, key=k, grp=g, kind=kind, note=note, n=int(r["응답수"]),
+                      s=float(r["만족"]), u=float(r["활용"]), sr=float(r["만족_나머지"]), ur=float(r["활용_나머지"]),
+                      qid=q["응답ID"], qs=int(q["전반만족도"]), qu=int(q["업무활용기대도"]), qt=q["정제_의견"]))
+QUESTIONS = [
+    dict(q="기획서 작성에 생산·품질·재무·회계용 예제를 넣으면 활용기대가 올라갈까?",
+         known="예제가 업무와 다르다는 의견 13건, 이들 활용기대 2.54 (나머지 3.97). 생산·품질은 구성을 맞춰도 −0.51",
+         unknown="해당 직무가 실제 자주 쓰는 문서 종류, 내년 수강 예정 인원의 직무 구성, 예제를 바꾼 뒤의 실제 활용 여부"),
+    dict(q="업무 자동화의 설치·접속·권한 문제는 운영 준비로 해결되는가, 회사 PC 정책 문제인가?",
+         known="언급 21건 (만족 2.48 vs 3.98), 1·2회차 16건 → 4회차에도 4건, HR·교육 7명 중 6명",
+         unknown="회사 PC 권한·보안 정책, 회차별 사전 안내 여부, 응답하지 않은 53%의 경험"),
+]
+
+payload = dict(rows=rows, cols=cols, prog=prows, pcols=pcols, themes=THEMES, tot=tot, cands=CANDS,
+               cells=cells[ccols].to_dict('records'), tj=tj.to_dict('records'), focus=focus, questions=QUESTIONS)
 
 HTML = r"""<!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -153,6 +178,8 @@ mark{background:var(--mark);color:inherit;padding:0 1px}
 .hold .cand{opacity:.85;border-style:dashed}
 .note{font-size:.78rem;color:var(--muted);margin-top:8px}
 .tabs3{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}
+.kind{font-size:.75rem;font-weight:700;border-radius:999px;padding:1px 8px;white-space:nowrap}.kind.a{background:rgba(196,71,44,.14);color:var(--warn)}.kind.b{background:var(--chip);color:var(--accent)}.kind.c{background:var(--fixbg);color:var(--fix)}
+.qbox{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:.86rem}.qbox b{display:block;margin-bottom:4px}
 .tabs3 button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);font-weight:700}
 </style></head><body><main>
 <h1>내년도 교육 운영 검토</h1>
@@ -194,6 +221,19 @@ mark{background:var(--mark);color:inherit;padding:0 1px}
  <div class="sh" style="margin-top:14px"><h2 style="font-size:1rem">근거 원문</h2><span class="scope" id="qcount"></span>
   <label style="font-size:.8rem;color:var(--muted);margin-left:auto"><input type="checkbox" id="rawT"> 정제 전 원문도 보기</label></div>
  <div class="quotes" id="quotes"></div>
+</section>
+
+<section class="fixed" id="s5">
+ <div class="sh"><h2>추가 분석 · 직무·조직별로 다르게 느끼는 교육</h2><span class="badge fix">고정</span><span class="scope">기준: 응답 600건 전체 · 칸을 누르면 위 필터에 연결</span></div>
+ <div class="tabs3" id="hmTabs"></div>
+ <div id="c5" class="chart" style="min-height:430px"></div>
+ <div class="insight">색은 <b>같은 교육을 들은 나머지 응답자 대비 차이</b>입니다(빨강일수록 낮음). 낮은 칸이 정말 직무 때문인지 보려고 <b>사전경험·수강방식 구성을 같게 맞춘 기대 점수</b>와 비교했습니다. 구성으로 설명되면 '구성 차이', 맞춘 뒤에도 0.2점 넘게 낮으면 '직무 고유'로 봅니다.</div>
+ <table id="focusT" style="margin-top:12px"></table>
+ <div class="grid2" style="margin-top:14px">
+  <div id="c6" class="chart" style="min-height:360px"></div>
+  <div><h3 style="font-size:.95rem;margin:4px 0 8px">내년도 기획 전 확인할 질문</h3><div id="qs"></div></div>
+ </div>
+ <p class="note">응답 8건 미만 칸은 참고용입니다. '기대 점수'는 같은 교육 나머지 응답자의 사전경험×수강방식별 평균을 이 집단 구성 비율로 가중한 값입니다.</p>
 </section>
 
 <section class="fixed" id="s4">
@@ -264,7 +304,7 @@ fV.onchange=()=>{st.gval=fV.value;render()};
 let tm;fQ.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{st.q=fQ.value.trim();st.theme='';render()},200)};
 document.getElementById('reset').onclick=()=>setF({course:'',gkey:'',gval:'',q:''});
 document.getElementById('rawT').onchange=e=>document.getElementById('quotes').classList.toggle('showraw',e.target.checked);
-function setF(f){Object.assign(st,f,{theme:''});fC.value=st.course;fK.value=st.gkey;fillVal();fQ.value=st.q;render()}
+function setF(f){Object.assign(st,{theme:''},f);fC.value=st.course;fK.value=st.gkey;fillVal();fQ.value=st.q;render()}
 const inGroup=r=>!st.gkey||!st.gval||r[st.gkey]===st.gval;
 const txt=r=>r.정제_의견||'';
 const qmatch=r=>(!st.q||txt(r).includes(st.q))&&(!st.theme||THEME[st.theme].test(txt(r)));
@@ -352,6 +392,49 @@ function render(){
   ${r.교육명} · ${r.교육회차ID} · ${r.수강방식} · ${r.직무군} · ${r.근속연수구간} · 경험 ${r.사전경험수준}</div>${hl(r.정제_의견)}
   ${r.자유의견!==r.정제_의견?`<div class="raw">원문: ${esc(r.자유의견)}</div>`:''}</div>`).join(''):'<div class="q">조건에 맞는 의견이 없습니다.</div>';
 }
+
+/* ---------- 추가 분석 (고정) ---------- */
+(function(){
+ const hs={dim:'직무군',m:'활용'};
+ const draw=()=>{
+  document.getElementById('hmTabs').innerHTML='<span class="scope" style="align-self:center">보기</span>'+
+   [['직무군','활용'],['직무군','만족'],['소속조직','활용'],['소속조직','만족']].map(([d,m])=>
+   `<button aria-pressed="${d===hs.dim&&m===hs.m}" data-d="${d}" data-m="${m}">${d} · ${m==='활용'?'업무활용기대도':'전반만족도'}</button>`).join('');
+  document.querySelectorAll('#hmTabs button').forEach(b=>b.onclick=()=>{hs.dim=b.dataset.d;hs.m=b.dataset.m;draw()});
+  const cs=D.cells.filter(c=>c.기준===hs.dim), xs=[...new Set(cs.map(c=>c.집단))].sort(), ys=courses;
+  const get=(y,x)=>cs.find(c=>c.교육명===y&&c.집단===x);
+  const z=ys.map(y=>xs.map(x=>{const c=get(y,x);return c?c[hs.m+'_차이']:null}));
+  const tx=ys.map(y=>xs.map(x=>{const c=get(y,x);return c?`${c[hs.m].toFixed(2)}<br>n=${c.응답수}${c.응답수<8?'*':''}`:''}));
+  const cd=ys.map(y=>xs.map(x=>{const c=get(y,x);return c?[c[hs.m+'_남는차이'],c.판단||'—']:['','']}));
+  Plotly.react('c5',[{type:'heatmap',z,x:xs,y:ys,text:tx,texttemplate:'%{text}',customdata:cd,colorscale:'RdBu',zmid:0,zmin:-1.2,zmax:1.2,
+   colorbar:{title:{text:'나머지 대비'}},xgap:2,ygap:2,
+   hovertemplate:'%{y} · %{x}<br>평균 %{text}<br>나머지 대비 %{z:+.2f}<br>구성 맞춘 뒤 남는 차이 %{customdata[0]:+.2f}<br>%{customdata[1]}<extra>누르면 원문 보기</extra>'}],
+   layout({title:{text:`교육 × ${hs.dim}: ${hs.m==='활용'?'업무활용기대도':'전반만족도'} (* 응답 8건 미만)`,font:{size:13}},height:430,
+    yaxis:{autorange:'reversed',automargin:true},xaxis:{side:'top',automargin:true},margin:{l:10,r:10,t:70,b:10}}),cfg);
+ };
+ draw();
+ document.getElementById('c5').on('plotly_click',e=>{const p=e.points[0];
+  setF({course:p.y,gkey:hs.dim,gval:p.x,q:''});document.getElementById('s3').scrollIntoView({behavior:'smooth'})});
+ const kc={'직무 고유':'a','직무 고유(참고)':'a','환경 문제':'c','구성 차이':'b'};
+ document.getElementById('focusT').innerHTML='<tr><th>교육 · 집단</th><th class="num">n</th><th class="num">만족 (나머지)</th><th class="num">활용 (나머지)</th><th>판단</th><th>해석과 대표 원문</th></tr>'+
+  D.focus.map((f,i)=>`<tr class="click" data-i="${i}"><td><b>${f.course}</b><br><span class="scope">${f.key}: ${f.grp}</span></td><td class="num">${f.n}</td>
+   <td class="num${f.s<f.sr-.4?' lo':''}">${f.s.toFixed(2)} (${f.sr.toFixed(2)})</td><td class="num${f.u<f.ur-.4?' lo':''}">${f.u.toFixed(2)} (${f.ur.toFixed(2)})</td>
+   <td><span class="kind ${kc[f.kind]}">${f.kind}</span></td>
+   <td>${f.note}<div class="scope" style="margin-top:3px">“${esc(f.qt)}” — ${f.qid} (만족 ${f.qs}·활용 ${f.qu})</div></td></tr>`).join('');
+ document.querySelectorAll('#focusT tr.click').forEach(tr=>tr.onclick=()=>{const f=D.focus[tr.dataset.i];
+  setF({course:f.course,gkey:f.key,gval:f.grp,q:''});document.getElementById('s3').scrollIntoView({behavior:'smooth'})});
+ const jobs=[...new Set(D.tj.map(r=>r.직무군))].sort(), th=Object.keys(D.themes);
+ const g=(j,t)=>D.tj.find(r=>r.직무군===j&&r.주제===t);
+ Plotly.newPlot('c6',[{type:'heatmap',x:jobs,y:th,z:th.map(t=>jobs.map(j=>g(j,t).배율)),text:th.map(t=>jobs.map(j=>g(j,t).언급)),
+  texttemplate:'%{text}',colorscale:'Oranges',zmin:0,zmax:3,xgap:2,ygap:2,colorbar:{title:{text:'전체 대비 배율'}},
+  hovertemplate:'%{x} · %{y}<br>%{text}건 · 전체 평균의 %{z:.2f}배<extra></extra>'}],
+  layout({title:{text:'직무군별 반복 의견 (숫자=건수, 진할수록 그 직무에서 많이 언급)',font:{size:13}},height:360,
+   yaxis:{autorange:'reversed',automargin:true},xaxis:{automargin:true},margin:{l:10,r:10,t:40,b:10}}),cfg);
+ document.getElementById('c6').on('plotly_click',e=>{const p=e.points[0];
+  setF({course:'',gkey:'직무군',gval:p.x,q:'',theme:p.y});document.getElementById('s3').scrollIntoView({behavior:'smooth'})});
+ document.getElementById('qs').innerHTML=D.questions.map((q,i)=>`<div class="qbox"><b>Q${i+1}. ${q.q}</b>
+  <div><span class="kind b">자료로 알 수 있는 점</span> ${q.known}</div><div style="margin-top:4px"><span class="kind a">아직 모르는 점</span> ${q.unknown}</div></div>`).join('');
+})();
 
 /* ---------- 4. 고정 ---------- */
 (function(){
