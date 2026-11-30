@@ -60,6 +60,19 @@
 
   <div class="panel" id="delivery" role="tabpanel" aria-labelledby="tab-delivery" hidden>
     <p>온라인 판매회사의 주문을 오전 9시 출고 전에 점검해, 배송 지연 위험이 높은 주문부터 찾습니다. 교육용 합성 데이터입니다.</p>
+    <article class="card" data-base="delivery-operations/graphs/" data-slides='[["delivery_operations_priority_12.png","운영 현황: 요약 카드와 대응 우선순위 (10/20 기준)"],["six_model_roc_12.png","여섯 모델 ROC 곡선 (7~8월 평가)"],["final_eval_table_12.png","가중치 적용 랜덤포레스트 9월 최종 평가"],["dashboard_model_tab_12.png","모델 안내 탭"]]'>
+      <div class="body">
+        <span class="tag">12회차</span>
+        <h2><a href="delivery-operations/delivery_operations.html">배송 운영 현황</a></h2>
+        <ul class="points">
+          <li>로지스틱 회귀 C·가중치 비교 후 여섯 모델 비교 · AUC는 모두 0.79~0.80</li>
+          <li>운영 모델 가중치 적용 랜덤포레스트: 9월 최종 평가 재현율 <b>68.61%</b> · 정밀도 <b>32.08%</b></li>
+          <li>10/20 오전 9시: 주문 41건 중 위험 <b>11건</b>, 그중 오늘까지 배송 <b>9건</b></li>
+          <li>대응 우선순위 1~4순위 · 센터별 위험 그래프 · 최근 3일/7일 조회 · 모델 안내 탭</li>
+        </ul>
+        <a class="more" href="delivery-operations/delivery_operations.html">대시보드 열기 →</a>
+      </div>
+    </article>
     <article class="card" data-base="delivery-model-review/graphs/" data-slides='[["metrics_4models_10.png","네 모델의 정확도·정밀도·재현율·F1 (평가, 50% 기준)"],["confusion_matrix_4models_10.png","네 모델의 혼동행렬"],["dashboard_model_comparison_screenshot.png","대시보드 모델 비교 화면"]]'>
       <div class="body">
         <span class="tag">10회차</span>
