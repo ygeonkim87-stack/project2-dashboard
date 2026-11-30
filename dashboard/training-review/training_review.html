@@ -3920,7 +3920,7 @@ function render(){
   const z=ys.map(y=>xs.map(x=>{const c=get(y,x);return c?c[hs.m+'_차이']:null}));
   const tx=ys.map(y=>xs.map(x=>{const c=get(y,x);return c?`${c[hs.m].toFixed(2)}<br>n=${c.응답수}${c.응답수<8?'*':''}`:''}));
   const cd=ys.map(y=>xs.map(x=>{const c=get(y,x);return c?[c[hs.m+'_남는차이'],c.판단||'—']:['','']}));
-  Plotly.react('c5',[{type:'heatmap',z,x:xs,y:ys,text:tx,texttemplate:'%{text}',customdata:cd,colorscale:'RdBu',zmid:0,zmin:-1.2,zmax:1.2,
+  Plotly.react('c5',[{type:'heatmap',z,x:xs,y:ys,text:tx,texttemplate:'%{text}',customdata:cd,colorscale:'RdBu',reversescale:true,zmid:0,zmin:-1.2,zmax:1.2,
    colorbar:{title:{text:'나머지 대비'}},xgap:2,ygap:2,
    hovertemplate:'%{y} · %{x}<br>평균 %{text}<br>나머지 대비 %{z:+.2f}<br>구성 맞춘 뒤 남는 차이 %{customdata[0]:+.2f}<br>%{customdata[1]}<extra>누르면 원문 보기</extra>'}],
    layout({title:{text:`교육 × ${hs.dim}: ${hs.m==='활용'?'업무활용기대도':'전반만족도'} (* 응답 8건 미만)`,font:{size:13}},height:430,
