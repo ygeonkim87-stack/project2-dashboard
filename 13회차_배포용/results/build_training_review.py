@@ -249,7 +249,7 @@ const cfg={displaylogo:false,responsive:true,modeBarButtonsToRemove:['lasso2d','
    yaxis:{title:'응답률(%)',range:[0,85],gridcolor:css('--line')},yaxis2:{overlaying:'y',side:'right',title:'1인당 운영비(원)',showgrid:false,range:[0,60000]},
    shapes:[{type:'line',xref:'paper',x0:0,x1:1,y0:rate,y1:rate,line:{dash:'dot',color:css('--muted')}}],
    annotations:[{xref:'paper',x:0,y:rate,text:'전체 '+rate.toFixed(1)+'%',showarrow:false,yshift:9,xanchor:'left',font:{size:11,color:css('--muted')}}]}),cfg);
- document.getElementById('i1').innerHTML=`응답률은 전체 <b>${rate.toFixed(1)}%</b>입니다. <b>업무 자동화</b>는 1인당 운영비가 가장 높은데(약 5만원) 응답률은 46.7%로 가장 낮아, 이 교육의 점수는 응답하지 않은 41%를 고려해 해석해야 합니다.`;
+ document.getElementById('i1').innerHTML=`응답률은 전체 <b>${rate.toFixed(1)}%</b>입니다. <b>업무 자동화</b>는 1인당 운영비가 가장 높은데(약 5만원) 응답률은 46.7%로 가장 낮아, 이 교육의 점수는 응답하지 않은 53%를 고려해 해석해야 합니다.`;
 })();
 
 /* ---------- 필터 ---------- */
@@ -300,7 +300,7 @@ function render(){
 
  // c3 히트맵
  const z=[1,2,3,4,5].map(u=>[1,2,3,4,5].map(s=>sub.filter(r=>r[U]===u&&r[S]===s).length));
- Plotly.react('c3',[{type:'heatmap',z,x:['1점','2점','3점','4점','5점'],y:['1점','2점','3점','4점','5점'],colorscale:'Blues',
+ Plotly.react('c3',[{type:'heatmap',z,x:['1점','2점','3점','4점','5점'],y:['1점','2점','3점','4점','5점'],colorscale:'Blues',reversescale:true,
    text:z,texttemplate:'%{text}',hovertemplate:'만족 %{x} · 활용 %{y}<br>%{z}건<extra></extra>',showscale:false}],
   layout({title:{text:`점수 조합별 응답수 (${cl})`,font:{size:13}},xaxis:{title:'전반만족도'},yaxis:{title:'업무활용기대도'},height:380,
    shapes:[{type:'rect',x0:-.5,x1:2.5,y0:2.5,y1:4.5,line:{color:css('--warn'),width:2,dash:'dash'}}],
