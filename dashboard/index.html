@@ -53,10 +53,28 @@
   <p class="sub">데이터 분석 실습 결과를 주제별로 모았습니다. 카드의 그래프는 좌우로 넘겨 볼 수 있습니다.</p>
 
   <nav class="tabs" role="tablist">
+    <a href="#training" role="tab" id="tab-training" aria-controls="training">사내구성원 교육 현황분석</a>
     <a href="#quality" role="tab" id="tab-quality" aria-controls="quality">입고검사 품질 분석</a>
     <a href="#cafe" role="tab" id="tab-cafe" aria-controls="cafe">카페 브랜드 매장 분석</a>
     <a href="#delivery" role="tab" id="tab-delivery" aria-controls="delivery">온라인 배송 지연 분석</a>
   </nav>
+
+  <div class="panel" id="training" role="tabpanel" aria-labelledby="tab-training" hidden>
+    <p>사내 교육 8개 과정·32회차의 설문 응답 600건으로 만족도·업무활용기대도와 자유의견을 살펴보고, 내년도 개선 후보를 정리합니다. 교육용 가상 데이터입니다.</p>
+    <article class="card">
+      <div class="body">
+        <span class="tag">13회차</span>
+        <h2><a href="training-review/training_review.html">내년도 교육 운영 검토</a></h2>
+        <ul class="points">
+          <li>32회차 · 수강 연인원 <b>1,019명</b> · 운영비 <b>3,967만원</b> · 응답률 <b>58.9%</b></li>
+          <li>업무 자동화: 활용기대 <b>4.09</b>(최고) vs 만족 <b>3.48</b>(최저) — 설치·실행 환경 문제</li>
+          <li>엑셀 보고서 작성: 업무 활용 경험자 만족 <b>3.34</b>·활용 <b>3.17</b> — 수준별 분반 필요</li>
+          <li>개선 후보 5개 → 먼저 검토 3개 · 교육·집단 필터와 의견 검색으로 근거 원문 확인</li>
+        </ul>
+        <a class="more" href="training-review/training_review.html">대시보드 열기 →</a>
+      </div>
+    </article>
+  </div>
 
   <div class="panel" id="delivery" role="tabpanel" aria-labelledby="tab-delivery" hidden>
     <p>온라인 판매회사의 주문을 오전 9시 출고 전에 점검해, 배송 지연 위험이 높은 주문부터 찾습니다. 교육용 합성 데이터입니다.</p>
@@ -101,7 +119,7 @@
     </article>
   </div>
 
-  <div class="panel" id="quality" role="tabpanel" aria-labelledby="tab-quality">
+  <div class="panel" id="quality" role="tabpanel" aria-labelledby="tab-quality" hidden>
     <p>입고검사 데이터로 협력사 품질과 생산조건을 살펴봅니다.</p>
     <article class="card" data-base="correlation/graphs/" data-slides='[["05_상관계수_히트맵.png","변수 간 상관계수 히트맵"],["04_가공시간_치수_산점도.png","가공시간과 치수"],["07_A사_설비별_누적가공수_치수.png","A사 설비별 누적가공수와 치수"],["a_l2_m2_daily_mean_dimension.png","A-L2-M2 생산일별 평균 치수"]]'>
       <div class="body">
@@ -185,7 +203,7 @@
 <script>
   function show() {
     const h = location.hash.slice(1);
-    const id = ['cafe', 'delivery'].includes(h) ? h : 'quality';
+    const id = ['quality', 'cafe', 'delivery'].includes(h) ? h : 'training';
     document.querySelectorAll('.panel').forEach(p => p.hidden = p.id !== id);
     document.querySelectorAll('.tabs a').forEach(a => a.setAttribute('aria-selected', a.getAttribute('aria-controls') === id));
   }
