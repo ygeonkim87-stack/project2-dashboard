@@ -3862,7 +3862,7 @@ drawPlan();
 {const Q=D.exq,L=D.exl,C=D.exc,ex=D.resp.filter(r=>r.c==='엑셀 보고서 작성');
  const es=e=>{const g=ex.filter(r=>r.exp===e);return [avg(g.map(r=>r.sat)).toFixed(2),avg(g.map(r=>r.use)).toFixed(2),g.length]};
  const [s1,u1,n1]=es('업무 활용 경험'),T=Object.fromEntries(C.byT.map(x=>[x.t,x]));
- const box=(no,title,dec,kp,body,checks)=>`<div class="card" style="border-left:5px solid var(--b2);margin:10px 0 0"><h2>추가 안건 ${no}. ${title}</h2><p class="sub">판단: <b>${dec}</b></p><div class="kpis">${kp.map(([s,b,i])=>`<div class="kpi"><span>${s}</span><b>${b}</b>${i?`<i>${i}</i>`:''}</div>`).join('')}</div>${body}<h3 style="font-size:14px;margin:12px 0 4px">실행 전 확인 사항</h3><ul style="margin:0;padding-left:20px;line-height:1.8">${checks.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
+ const box=(no,title,dec,kp,body,checks)=>`<div class="card" style="border-left:5px solid var(--b2);margin:10px 0 0"><h2>추가 안건 ${no}. ${title}</h2><p class="sub">판단: <b>${dec}</b></p><div class="kpis">${kp.map(([s,b,i])=>`<div class="kpi"><span>${s}</span><b>${b}</b>${i?`<i>${i}</i>`:''}</div>`).join('')}</div><div id="exg${no}" style="height:320px;margin-top:12px"></div>${body}<h3 style="font-size:14px;margin:12px 0 4px">실행 전 확인 사항</h3><ul style="margin:0;padding-left:20px;line-height:1.8">${checks.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
  $('extra').innerHTML=
  box(1,'질문 시간·질문 채널 (8개 교육 공통)','공통 운영 개선 — 교육별 안건이 아니라 운영 기준으로 한 번에 적용',
   [['질문 관련 불편·요청 문장',Q.sents+'문장'],['언급한 응답',Q.resp+'명',`의견 ${Q.all}명 중 ${pct(Q.resp/Q.all)}`],['언급된 교육',Object.values(Q.byC).filter(v=>v>0).length+'/8개','교육마다 '+Math.min(...Object.values(Q.byC))+'~'+Math.max(...Object.values(Q.byC))+'명']],
@@ -3875,7 +3875,29 @@ drawPlan();
  box(3,'비용 대비 효과 — 운영비 높고 만족 낮은 회차','확인 후 판단 — 예산 회의 자료',
   [['외부강사 회차 1인당 운영비',fmt(Math.round(T['외부강사'].pp))+'원',`만족도 ${T['외부강사'].sat.toFixed(2)} · ${T['외부강사'].k}회차`],['내부강사 회차 1인당 운영비',fmt(Math.round(T['내부강사'].pp))+'원',`만족도 ${T['내부강사'].sat.toFixed(2)} · ${T['내부강사'].k}회차`],['비용 ≥ 중앙값 & 만족 < 중앙값',C.hot.length+'회차',`1인당 중앙값 ${fmt(C.medPP)}원 · 만족 중앙값 ${C.medSat}`]],
   `<div class="tw" style="margin-top:10px"><table><tr><th>회차</th><th>교육명</th><th>강사</th><th>방식</th><th>수강</th><th>1인당 운영비</th><th>만족도</th><th>응답</th></tr>${C.hot.map(h=>`<tr><td>${h['교육회차ID']}</td><td>${h.c}</td><td>${h.t}</td><td>${h.m}</td><td>${h.n}</td><td>${fmt(Math.round(h.pp))}원</td><td class="hl">${h.sat.toFixed(2)}</td><td>${h.r}</td></tr>`).join('')}</table></div><div class="note">외부강사 회차는 1인당 비용이 내부강사의 약 ${(T['외부강사'].pp/T['내부강사'].pp).toFixed(1)}배지만 만족도 차이는 ${(T['외부강사'].sat-T['내부강사'].sat).toFixed(2)}점입니다. 회차별 응답이 13~23명이라 회차 단위 비교는 흔들릴 수 있습니다.</div>`,
-  ['운영비에 강사료 외 장소·교재비가 섞여 있는지(비용 항목 분리)','외부강사가 맡은 교육 내용이 내부강사로 대체 가능한지 — 만족도만으로 판단하지 않기','회차당 응답 13~23명 — 다음 기수 데이터로 재확인'])}
+  ['운영비에 강사료 외 장소·교재비가 섞여 있는지(비용 항목 분리)','외부강사가 맡은 교육 내용이 내부강사로 대체 가능한지 — 만족도만으로 판단하지 않기','회차당 응답 13~23명 — 다음 기수 데이터로 재확인']);
+ /* 1: 13회차 히트맵 방식 — 교육 × 질문 불편·요청 유형 언급률 */
+ const QT=[['질문 못 하고 끝남','질문을 다 하지 못한'],['질문할 곳 모름','어디에 남겨야'],['질문 시간 확보 요청','질문 시간을'],['질문 채널 안내 요청','질문할 채널']];
+ const nOpC=c=>new Set(D.sents.filter(s=>s.c===c).map(s=>s.r)).size;
+ const z=D.courses.map(c=>QT.map(([,k])=>{const n=new Set(D.sents.filter(s=>s.c===c&&s.t.includes(k)).map(s=>s.r)).size;return +(n/nOpC(c)*100).toFixed(1)}));
+ Plotly.newPlot('exg1',[{type:'heatmap',z,x:QT.map(q=>q[0]),y:D.courses,colorscale:'Blues',text:z.map(r=>r.map(v=>v+'%')),texttemplate:'%{text}',hovertemplate:'%{y} · %{x}<br>의견 응답 중 %{z}%<extra></extra>',colorbar:{title:'%',thickness:10}}],
+  {title:{text:'교육별 질문 관련 불편·요청 언급률 (13회차 히트맵 방식)',font:{size:13}},margin:{l:120,r:10,t:36,b:40},font:FONT},PL);
+ /* 2: 13회차 엑셀 집단 비교 방식 — 사전경험별 만족·활용기대 막대 + 전체 평균선 */
+ const EO=ORD.exp,ms_=avg(ex.map(r=>r.sat)),mu_=avg(ex.map(r=>r.use));
+ Plotly.newPlot('exg2',[['만족도','sat','#1428A0'],['업무활용기대도','use','#E8730C']].map(([nm,k,col])=>({type:'bar',name:nm,x:EO,y:EO.map(e=>avg(ex.filter(r=>r.exp===e).map(r=>r[k]))),marker:{color:col},
+   text:EO.map(e=>avg(ex.filter(r=>r.exp===e).map(r=>r[k])).toFixed(2)),textposition:'outside',customdata:EO.map(e=>ex.filter(r=>r.exp===e).length),hovertemplate:'%{x} (%{customdata}명)<br>'+nm+' %{y:.2f}<extra></extra>'})),
+  {title:{text:'엑셀 보고서 작성 · 사전경험별 평균 (13회차 집단 비교 방식)',font:{size:13}},barmode:'group',margin:{l:40,r:10,t:36,b:40},font:FONT,yaxis:{range:[2.5,4.6]},legend:{orientation:'h',y:-.15},
+   shapes:[[ms_,'#1428A0'],[mu_,'#E8730C']].map(([v,c])=>({type:'line',xref:'paper',x0:0,x1:1,y0:v,y1:v,line:{dash:'dot',color:c,width:1}})),
+   annotations:[{xref:'paper',x:1,y:ms_,text:'전체 만족 '+ms_.toFixed(2),showarrow:false,xanchor:'right',yshift:-9,font:{size:10,color:'#1428A0'}},{xref:'paper',x:1,y:mu_,text:'전체 활용 '+mu_.toFixed(2),showarrow:false,xanchor:'right',yshift:9,font:{size:10,color:'#E8730C'}}]},PL);
+ /* 3: 12회차 센터별 위험 주문 방식 — 막대(회차 수·고비용 저만족 회차) + 점(1인당 운영비, 보조축) */
+ const GK=[['내부강사','대면'],['내부강사','실시간 온라인'],['외부강사','대면'],['외부강사','실시간 온라인']],lab=GK.map(g=>g.join('·'));
+ const sg=GK.map(([t,m])=>{const ss=ses.filter(x=>x.tch===t&&x.mode===m);return {k:ss.length,hot:C.hot.filter(h=>h.t===t&&h.m===m).length,pp:ss.reduce((a,x)=>a+x.cost,0)/ss.reduce((a,x)=>a+x.n,0)}});
+ Plotly.newPlot('exg3',[{type:'bar',name:'전체 회차',x:lab,y:sg.map(g=>g.k),marker:{color:'#C3CEDD'},hovertemplate:'%{x}<br>전체 %{y}회차<extra></extra>'},
+  {type:'bar',name:'비용↑·만족↓ 회차',x:lab,y:sg.map(g=>g.hot),marker:{color:'#C62828'},hovertemplate:'%{x}<br>비용↑·만족↓ %{y}회차<extra></extra>'},
+  {type:'scatter',mode:'markers+text',name:'1인당 운영비',x:lab,y:sg.map(g=>Math.round(g.pp)),yaxis:'y2',marker:{size:12,color:'#1428A0'},text:sg.map(g=>fmt(Math.round(g.pp))+'원'),textposition:'top center',hovertemplate:'%{x}<br>1인당 %{y:,}원<extra></extra>'}],
+  {title:{text:'강사·수강방식별 회차와 1인당 운영비 (12회차 센터별 위험 주문 방식)',font:{size:13}},barmode:'group',margin:{l:40,r:60,t:36,b:40},font:FONT,legend:{orientation:'h',y:-.15},
+   yaxis:{title:'회차 수',range:[0,10]},yaxis2:{overlaying:'y',side:'right',title:'1인당 운영비(원)',range:[0,80000],showgrid:false}},PL);
+}
 const cntSent=(c,k,n)=>{const m=new Map();D.sents.filter(s=>s.c===c&&s.k===k).forEach(s=>{if(!m.has(s.t))m.set(s.t,new Set());m.get(s.t).add(s.r)});return [...m].map(([t,v])=>[t,v.size]).sort((a,b)=>b[1]-a[1]).slice(0,n)};
 const expSat=c=>ORD.exp.map(e=>{const g=D.resp.filter(r=>r.c===c&&r.exp===e);return `${e} ${avg(g.map(r=>r.sat)).toFixed(2)}(${g.length}명)`}).join(' · ');
 const AGD=[
