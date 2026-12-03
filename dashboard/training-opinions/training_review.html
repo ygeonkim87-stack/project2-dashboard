@@ -3880,7 +3880,7 @@ drawPlan();
  const QT=[['질문 못 하고 끝남','질문을 다 하지 못한'],['질문할 곳 모름','어디에 남겨야'],['질문 시간 확보 요청','질문 시간을'],['질문 채널 안내 요청','질문할 채널']];
  const nOpC=c=>new Set(D.sents.filter(s=>s.c===c).map(s=>s.r)).size;
  const z=D.courses.map(c=>QT.map(([,k])=>{const n=new Set(D.sents.filter(s=>s.c===c&&s.t.includes(k)).map(s=>s.r)).size;return +(n/nOpC(c)*100).toFixed(1)}));
- Plotly.newPlot('exg1',[{type:'heatmap',z,x:QT.map(q=>q[0]),y:D.courses,colorscale:'Blues',text:z.map(r=>r.map(v=>v+'%')),texttemplate:'%{text}',hovertemplate:'%{y} · %{x}<br>의견 응답 중 %{z}%<extra></extra>',colorbar:{title:'%',thickness:10}}],
+ Plotly.newPlot('exg1',[{type:'heatmap',z,x:QT.map(q=>q[0]),y:D.courses,colorscale:'Blues',reversescale:true,text:z.map(r=>r.map(v=>v+'%')),texttemplate:'%{text}',hovertemplate:'%{y} · %{x}<br>의견 응답 중 %{z}%<extra></extra>',colorbar:{title:'%',thickness:10}}],
   {title:{text:'교육별 질문 관련 불편·요청 언급률 (13회차 히트맵 방식)',font:{size:13}},margin:{l:120,r:10,t:36,b:40},font:FONT},PL);
  /* 2: 13회차 엑셀 집단 비교 방식 — 사전경험별 만족·활용기대 막대 + 전체 평균선 */
  const EO=ORD.exp,ms_=avg(ex.map(r=>r.sat)),mu_=avg(ex.map(r=>r.use));
